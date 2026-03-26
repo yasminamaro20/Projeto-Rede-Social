@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nexus — Perfil</title>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    body { padding: 0; }
+
+    .profile-layout {
+      max-width: 680px;
+      margin: 0 auto;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      min-height: 100vh;
+    }
+
+    /* ---- Top bar ---- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      background: rgba(8,8,16,.85);
+      backdrop-filter: blur(12px);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+    .back-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s;
+      flex-shrink: 0;
+    }
+    .back-btn:hover { background: var(--border); }
+    .topbar-info { line-height: 1.3; }
+    .topbar-name { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; }
+    .topbar-posts { font-size: 13px; color: var(--muted); }
+
+    /* ---- Cover ---- */
+    .profile-cover {
+      height: 160px;
+      background: linear-gradient(135deg, #1a1035, #0d1f2d, #0a1a14);
+      position: relative;
+      overflow: hidden;
+    }
+    .profile-cover::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 30% 50%, rgba(124,106,247,.3) 0%, transparent 50%),
+        radial-gradient(circle at 70% 50%, rgba(0,201,167,.2) 0%, transparent 50%);
+    }
+
+    /* ---- Profile info area ---- */
+    .profile-info-area {
+      padding: 0 20px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .avatar-wrapper {
+      margin-top: -55px;
+      margin-bottom: 12px;
+      position: relative;
+      display: inline-block;
+    }
+    .avatar-xl {
+      border: 4px solid var(--bg);
+      position: relative;
+    }
+
+    .profile-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .profile-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .profile-bio {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+    .profile-stats {
+      display: flex;
+      gap: 24px;
+      margin-top: 16px;
+    }
+    .stat-item { cursor: default; }
+    .stat-num { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; }
+    .stat-label { font-size: 13px; color: var(--muted); }
+    .profile-joined {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    /* ---- Edit modal ---- */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.7);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      width: 90%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeUp .25s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .modal h2 { font-size: 20px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    /* ---- Posts tab ---- */
+    .posts-tab {
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+    }
+    .tab {
+      padding: 14px 16px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: all .2s;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+    /* ---- Post (profile version) ---- */
+    .post {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: background .2s;
+      animation: fadeIn .3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .post:hover { background: rgba(255,255,255,.015); }
+    .post-content {
+      font-size: 15px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 12px;
+    }
+    .post-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .post-time { font-size: 13px; color: var(--muted); }
+    .post-likes {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--muted);
+    }
+    .empty-state p { font-size: 15px; }
+
+    .feed-loading {
+      display: flex;
+      justify-content: center;
+      padding: 40px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div class="loading-screen" id="loading-screen">
+  <div class="spinner" style="width:36px;height:36px;border-width:3px;"></div>
+</div>
+
+<div class="profile-layout" id="app" style="display:none">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <button class="back-btn" onclick="history.back()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="topbar-info">
+      <div class="topbar-name" id="topbar-name">Carregando...</div>
+      <div class="topbar-posts" id="topbar-posts"></div>
+    </div>
+  </div>
+
+  <!-- Cover -->
+  <div class="profile-cover"></div>
+
+  <!-- Profile info -->
+  <div class="profile-info-area">
+    <div class="profile-header-row">
+      <div class="avatar-wrapper">
+        <div class="avatar avatar-xl" id="profile-avatar"></div>
+      </div>
+      <div id="action-btn-area"></div>
+    </div>
+
+    <div class="profile-name" id="profile-name"></div>
+    <div class="profile-bio" id="profile-bio"></div>
+    <div class="profile-joined" id="profile-joined">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span></span>
+    </div>
+    <div class="profile-stats">
+      <div class="stat-item">
+        <div class="stat-num" id="stat-posts">—</div>
+        <div class="stat-label">Posts</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab -->
+  <div class="posts-tab">
+    <div class="tab active">Posts</div>
+  </div>
+
+  <!-- Posts list -->
+  <div id="profile-posts">
+    <div class="feed-loading"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<!-- Edit modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <h2>Editar perfil</h2>
+    <div class="input-group">
+      <label>Nome</label>
+      <input type="text" id="edit-name" maxlength="50"/>
+    </div>
+    <div class="input-group">
+      <label>Bio</label>
+      <textarea id="edit-bio" maxlength="160" placeholder="Fale um pouco sobre você..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeEdit()">Cancelar</button>
+      <button class="btn btn-primary" id="btn-save" onclick="saveProfile()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+
+let currentUser = null;
+let profileUid   = null;
+let isOwnProfile = false;
+let profileData  = {};
+
+// ---- Toast ----
+function toast(msg, type = 'info') {
+  const wrap = document.getElementById('toast');
+  const el = document.createElement('div');
+  el.className = `toast-item ${type}`;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ---- Avatar ----
+function getInitials(name) {
+  return (name || '?').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+}
+function setAvatar(el, name) {
+  el.textContent = getInitials(name);
+  el.style.background = `hsl(${(name || 'U').charCodeAt(0) * 13 % 360}, 55%, 25%)`;
+  el.style.color = `hsl(${(name || 'U').charCodeAt(0) * 13 % 360}, 80%, 75%)`;
+}
+
+// ---- Init ----
+auth.onAuthStateChanged(async user => {
+  if (!user) { window.location.href = 'index.html'; return; }
+  currentUser = user;
+
+  const params = new URLSearchParams(window.location.search);
+  profileUid   = params.get('uid') || user.uid;
+  isOwnProfile = profileUid === user.uid;
+
+  await loadProfile();
+
+  document.getElementById('loading-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  loadProfilePosts();
+});
+
+// ---- Load profile ----
+async function loadProfile() {
+  let name = '', bio = '', joined = '';
+
+  if (isOwnProfile) {
+    // Prefer Auth displayName, fill from Firestore for bio
+    name = currentUser.displayName || 'Usuário';
+    const snap = await db.collection('users').doc(profileUid).get();
+    if (snap.exists) {
+      profileData = snap.data();
+      bio = profileData.bio || '';
+      if (profileData.createdAt) {
+        joined = profileData.createdAt.toDate().toLocaleDateString('pt-BR', { year:'numeric', month:'long' });
+      }
+    }
+  } else {
+    const snap = await db.collection('users').doc(profileUid).get();
+    if (!snap.exists) { toast('Usuário não encontrado.', 'error'); return; }
+    profileData = snap.data();
+    name   = profileData.displayName || 'Usuário';
+    bio    = profileData.bio || '';
+    if (profileData.createdAt) {
+      joined = profileData.createdAt.toDate().toLocaleDateString('pt-BR', { year:'numeric', month:'long' });
+    }
+  }
+
+  document.getElementById('profile-name').textContent = name;
+  document.getElementById('topbar-name').textContent  = name;
+  document.getElementById('profile-bio').textContent  = bio || (isOwnProfile ? 'Adicione uma bio ao seu perfil.' : '');
+  if (!bio && isOwnProfile) document.getElementById('profile-bio').style.color = 'var(--muted)';
+  if (joined) document.getElementById('profile-joined').querySelector('span').textContent = `Entrou em ${joined}`;
+
+  setAvatar(document.getElementById('profile-avatar'), name);
+
+  // Action button
+  const area = document.getElementById('action-btn-area');
+  if (isOwnProfile) {
+    area.innerHTML = `<button class="btn btn-ghost" onclick="openEdit()">Editar perfil</button>`;
+  }
+}
+
+// ---- Load posts ----
+function loadProfilePosts() {
+  const container = document.getElementById('profile-posts');
+
+  db.collection('posts')
+    .where('uid', '==', profileUid)
+    .orderBy('createdAt', 'desc')
+    .onSnapshot(snap => {
+      document.getElementById('stat-posts').textContent = snap.size;
+      document.getElementById('topbar-posts').textContent = `${snap.size} posts`;
+
+      if (snap.empty) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <p>${isOwnProfile ? 'Você ainda não publicou nada.' : 'Nenhum post ainda.'}</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      snap.forEach(doc => {
+        const p = { id: doc.id, ...doc.data() };
+        const time = p.createdAt ? p.createdAt.toDate().toLocaleDateString('pt-BR', { day:'2-digit', month:'short', year:'numeric' }) : '';
+        const el = document.createElement('div');
+        el.className = 'post';
+        el.innerHTML = `
+          <div class="post-content">${escHtml(p.content)}</div>
+          <div class="post-footer">
+            <div class="post-time">${time}</div>
+            <div class="post-likes">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              ${p.likesCount || 0}
+            </div>
+          </div>`;
+        container.appendChild(el);
+      });
+    });
+}
+
+// ---- Edit modal ----
+function openEdit() {
+  document.getElementById('edit-name').value = currentUser.displayName || '';
+  document.getElementById('edit-bio').value  = profileData.bio || '';
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeEdit() {
+  document.getElementById('edit-modal').classList.remove('open');
+}
+document.getElementById('edit-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeEdit();
+});
+
+async function saveProfile() {
+  const name = document.getElementById('edit-name').value.trim();
+  const bio  = document.getElementById('edit-bio').value.trim();
+  if (!name) { toast('O nome não pode ser vazio.', 'error'); return; }
+
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Salvando...';
+
+  try {
+    // Update Firebase Auth profile
+    await currentUser.updateProfile({ displayName: name });
+
+    // Update Firestore
+    await db.collection('users').doc(currentUser.uid).set({
+      displayName: name,
+      bio,
+      createdAt: profileData.createdAt || firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    // Update displayed data
+    profileData.bio = bio;
+    document.getElementById('profile-name').textContent = name;
+    document.getElementById('topbar-name').textContent  = name;
+    document.getElementById('profile-bio').textContent  = bio || 'Adicione uma bio ao seu perfil.';
+    setAvatar(document.getElementById('profile-avatar'), name);
+
+    toast('Perfil atualizado!', 'success');
+    closeEdit();
+  } catch(e) {
+    toast('Erro ao salvar.', 'error');
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Salvar';
+}
+
+// ---- Util ----
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
